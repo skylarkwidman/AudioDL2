@@ -28,6 +28,16 @@ class SimpleRNN(nn.Module):
         self.hidden = None
 
     def forward(self, x):
+        # Ensure input is contiguous and properly formatted for cuDNN
+        x = x.contiguous()
+        
+        # Ensure the tensor is in the right format for cuDNN
+        if x.dim() == 3:
+            # x is (seq_len, batch, input_size) - this is correct for RNN
+            pass
+        else:
+            raise ValueError(f"Expected 3D tensor, got {x.dim()}D")
+        
         if self.skip:
             # save the residual for the skip connection
             res = x[:, :, 0:self.skip]
@@ -112,11 +122,11 @@ class SimpleRNN(nn.Module):
         with (torch.no_grad() if not grad else nullcontext()):
             output = torch.empty_like(target_data)
             for l in range(int(output.size()[0] / chunk)):
-                output[l * chunk:(l + 1) * chunk] = self(input_data[l * chunk:(l + 1) * chunk])
+                output[l * chunk:(l + 1) * chunk] = self(input_data[l * chunk:(l + 1) * chunk].contiguous())
                 self.detach_hidden()
             # If the data set doesn't divide evenly into the chunk length, process the remainder
             if not (output.size()[0] / chunk).is_integer():
-                output[(l + 1) * chunk:-1] = self(input_data[(l + 1) * chunk:-1])
+                output[(l + 1) * chunk:-1] = self(input_data[(l + 1) * chunk:-1].contiguous())
             self.reset_hidden()
             loss = loss_fcn(output, target_data)
         return output, loss

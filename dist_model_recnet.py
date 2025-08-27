@@ -51,7 +51,7 @@ prsr.add_argument('--init_len', '-il', type=int, default=200,
 prsr.add_argument('--up_fr', '-uf', type=int, default=1000,
                   help='For recurrent models, number of samples to run in between updating network weights, i.e the '
                        'default argument updates every 1000 samples')
-prsr.add_argument('--cuda', '-cu', default=1, help='Use GPU if available')
+prsr.add_argument('--cuda', '-cu', type=int, default=1, help='Use GPU if available')
 
 # loss function/s
 prsr.add_argument('--loss_fcns', '-lf', default={'ESRPre': 0.75, 'DC': 0.25},
@@ -143,13 +143,18 @@ if __name__ == "__main__":
     else:
         torch.set_default_tensor_type('torch.cuda.FloatTensor')
         torch.cuda.set_device(0)
-        print('cuda device available')
+        # Enable cuDNN with proper settings
+        torch.backends.cudnn.enabled = True
+        torch.backends.cudnn.benchmark = True
+        torch.backends.cudnn.deterministic = False
+        torch.backends.cudnn.allow_tf32 = True
+        print('cuda device available (cuDNN enabled)')
         network = network.cuda()
         cuda = 1
 
     # Set up training optimiser + scheduler + loss fcns and training info tracker
     optimiser = torch.optim.Adam(network.parameters(), lr=args.learn_rate, weight_decay=1e-4)
-    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimiser, 'min', factor=0.5, patience=5, verbose=True)
+    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimiser, 'min', factor=0.5, patience=5)
     loss_functions = training.LossWrapper(args.loss_fcns, args.pre_filt)
     train_track = training.TrainTrack()
     writer = SummaryWriter(os.path.join('runs2', model_name))

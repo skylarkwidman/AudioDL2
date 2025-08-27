@@ -1,0 +1,1 @@
+{"current_epoch": 1, "training_losses": [0.6683223247528076], "validation_losses": [], "train_av_time": 1.0571174621582031, "val_av_time": 0.0, "total_time": 0.0005406257841322157, "best_val_loss": 1000000000000.0, "test_loss": 0}

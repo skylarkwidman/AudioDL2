@@ -10,7 +10,7 @@ def dir_check(dir_name):
     if os.path.isdir(dir_path):
         pass
     else:
-        os.mkdir(dir_path)
+        os.makedirs(dir_path, exist_ok=True)
 
 
 # Function that takes a file_name and optionally a path to the directory the file is expected to be, returns true if
